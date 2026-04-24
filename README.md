@@ -4,7 +4,7 @@ This repository contains the official full-stack submission for the **Bajaj Fins
 
 ## Project Structure
 ```text
-srm-bfhl/
+bajaj-bfhl-challenge/
 ├── index.js          ← Unified Express.js API & static server
 ├── index.html        ← Premium frontend dashboard UI
 ├── package.json      ← Project dependencies and scripts
