@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BFHL Tree Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg-dark: #000000;
+    --bg-panel: rgba(24, 24, 27, 0.6);
+    --bg-surface: rgba(39, 39, 42, 0.4);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hover: rgba(255, 255, 255, 0.15);
+    
+    --text-primary: #ffffff;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+    
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.2);
+    --accent-2: #818cf8;
+    
+    --success: #34d399;
+    --danger: #f87171;
+    --danger-bg: rgba(248, 113, 113, 0.1);
+    --warning: #fbbf24;
+    --warning-bg: rgba(251, 191, 36, 0.1);
+    
+    --font-heading: 'Plus Jakarta Sans', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.5;
+    background-image: 
+      radial-gradient(ellipse at 50% -20%, rgba(129, 140, 248, 0.15), transparent 60%),
+      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
+    background-attachment: fixed;
+  }
+
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 60px 24px 100px;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 64px;
+    animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  
+  @keyframes gradientFlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .tagline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 99px;
+    background: rgba(56, 189, 248, 0.05);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+    animation: fadeUp 0.6s ease, pulseGlow 3s infinite alternate;
+  }
+  
+  @keyframes pulseGlow {
+    from { box-shadow: 0 0 10px rgba(56, 189, 248, 0.1); border-color: rgba(56, 189, 248, 0.2); }
+    to { box-shadow: 0 0 25px rgba(56, 189, 248, 0.4); border-color: rgba(56, 189, 248, 0.5); }
+  }
+  
+  h1 {
+    font-family: var(--font-heading);
+    font-size: clamp(2.5rem, 6vw, 4.2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    background: linear-gradient(to right, #00f2fe, #4facfe, #00f2fe);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradientFlow 5s linear infinite;
+    margin-bottom: 16px;
+  }
+  
+  .subtitle {
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .glass-panel {
+    position: relative;
+    background: linear-gradient(145deg, rgba(39, 39, 42, 0.5) 0%, rgba(24, 24, 27, 0.7) 100%);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 24px;
+    padding: 40px;
+    margin-bottom: 32px;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.7), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+    animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+  }
+  
+  .glass-panel::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 25px;
+    padding: 1px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0) 50%, rgba(255,255,255,0.05));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .field-group { margin-bottom: 24px; }
+  .field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+    font-family: var(--font-heading);
+  }
+  
+  .url-input, textarea {
+    width: 100%;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    padding: 16px;
+    transition: all 0.2s ease;
+    outline: none;
+  }
+  textarea { height: 160px; resize: vertical; line-height: 1.6; }
+  .url-input:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-glow);
+  }
+  .url-input::placeholder, textarea::placeholder { color: var(--text-muted); }
+
+  .hint-text {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hint-text code {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: var(--bg-surface);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+
+  .btn-submit {
+    width: 100%;
+    background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+    color: #000000;
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 18px;
+    border-radius: 14px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3);
+  }
+  .btn-submit:hover {
+    transform: translateY(-3px) scale(1.01);
+    box-shadow: 0 15px 30px rgba(79, 172, 254, 0.5);
+  }
+  .btn-submit:active { transform: translateY(0); }
+  .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+  
+  .loader {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(0,0,0,0.1);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: none;
+  }
+  .btn-submit.loading .loader { display: block; }
+  .btn-submit.loading span { display: none; }
+
+  .error-block {
+    background: var(--danger-bg);
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    color: var(--danger);
+    padding: 16px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    margin-bottom: 24px;
+    display: none;
+    align-items: flex-start;
+    gap: 12px;
+    animation: fadeIn 0.3s ease;
+  }
+  .error-block.visible { display: flex; }
+
+  #results { display: none; animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+  #results.visible { display: block; }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .metric-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s;
+  }
+  .metric-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    border-color: var(--border-hover);
+  }
+  .metric-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+  .metric-value {
+    font-family: var(--font-heading);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    word-break: break-all;
+  }
+  .metric-value.highlight { color: var(--accent); }
+
+  .section-hd {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 40px 0 24px;
+  }
+  .section-hd h3 {
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .section-count {
+    background: var(--bg-surface);
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+  .section-line { flex: 1; height: 1px; background: var(--border); }
+
+  .tree-list { display: grid; gap: 20px; }
+  .tree-item {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+  .tree-item:hover { border-color: var(--border-hover); }
+  .tree-item.cyc-alert { border-color: rgba(248, 113, 113, 0.4); }
+
+  .tree-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border);
+  }
+  .root-grp { display: flex; align-items: center; gap: 16px; }
+  .r-node {
+    width: 40px; height: 40px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    color: var(--accent);
+    border-radius: 10px;
+    display: flex; justify-content: center; align-items: center;
+    font-family: var(--font-heading); font-weight: 800; font-size: 1.2rem;
+  }
+  .tree-item.cyc-alert .r-node {
+    background: rgba(248, 113, 113, 0.1);
+    border-color: rgba(248, 113, 113, 0.2);
+    color: var(--danger);
+  }
+  .r-info { display: flex; flex-direction: column; gap: 4px; }
+  .r-name { font-family: var(--font-heading); font-weight: 700; font-size: 15px; }
+  .r-desc { font-size: 12px; color: var(--text-secondary); }
+
+  .badge-row { display: flex; gap: 8px; }
+  .pill {
+    padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--border); background: var(--bg-surface);
+    transition: transform 0.2s ease, filter 0.2s ease;
+    cursor: default;
+  }
+  .pill:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.2);
+  }
+  .pill-depth { color: var(--accent-2); border-color: rgba(129, 140, 248, 0.3); background: rgba(129, 140, 248, 0.1); }
+  .pill-cyc { color: var(--danger); border-color: rgba(248, 113, 113, 0.3); background: rgba(248, 113, 113, 0.1); }
+
+  .tree-canvas { padding: 24px 24px 24px 32px; overflow-x: auto; }
+  
+  .v-cycle-msg {
+    color: var(--danger); font-size: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .v-line {
+    position: relative;
+    padding-left: 24px;
+    margin-top: 12px;
+    border-left: 1px solid var(--border-hover);
+  }
+  .v-line::before {
+    content: ''; position: absolute;
+    top: 14px; left: 0; width: 16px; height: 1px;
+    background: var(--border-hover);
+  }
+  .v-line:last-child { border-left-color: transparent; }
+  .v-line:last-child::after {
+    content: ''; position: absolute; top: 0; left: -1px;
+    height: 15px; width: 1px; background: var(--border-hover);
+  }
+
+  .v-box {
+    display: inline-flex; align-items: center;
+    background: var(--bg-surface); border: 1px solid var(--border);
+    padding: 4px 12px; border-radius: 6px;
+    font-family: var(--font-mono); font-size: 13px; font-weight: 500;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: default;
+  }
+  .v-box:hover {
+    transform: scale(1.04) translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    z-index: 10;
+    position: relative;
+  }
+  .v-box.leaf { color: var(--accent); border-color: rgba(56,189,248,0.2); background: rgba(56,189,248,0.05); }
+
+  .tags-wrap { display: flex; flex-wrap: wrap; gap: 10px; }
+  .t-tag {
+    padding: 6px 14px; border-radius: 8px; font-family: var(--font-mono); font-size: 13px;
+    background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-primary);
+    transition: all 0.2s ease;
+    cursor: default;
+  }
+  .t-tag:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+  }
+  .t-tag.err { color: var(--danger); border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.05); }
+  .t-tag.warn { color: var(--warning); border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.05); }
+  .t-empty { color: var(--text-muted); font-size: 13px; font-style: italic; }
+
+  .json-ctrl {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text-secondary); padding: 8px 16px; border-radius: 8px;
+    font-family: var(--font-body); font-size: 13px; cursor: pointer; transition: 0.2s;
+  }
+  .json-ctrl:hover { color: var(--text-primary); border-color: var(--text-muted); }
+  .json-box {
+    margin-top: 16px; padding: 20px;
+    background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 12px;
+    font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary);
+    white-space: pre; overflow-x: auto; display: none;
+  }
+  .json-box.open { display: block; animation: fadeUp 0.3s ease; }
+
+  @keyframes spin { 100% { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <div class="tagline">FULL STACK PROJECT</div>
+    <h1>Hierarchy Analyzer</h1>
+    <p class="subtitle">Enter hierarchical node pairs to instantly evaluate graphical dependencies, depths, and detect hidden cycles.</p>
+  </header>
+
+  <div class="glass-panel">
+    <div class="field-group">
+      <label class="field-label">API Endpoint</label>
+      <input type="text" id="apiUrl" class="url-input" placeholder="e.g. https://your-app.onrender.com" />
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Node Data Payload</label>
+      <textarea id="input" placeholder="A->B&#10;A->C&#10;B->D&#10;hello&#10;..."></textarea>
+      <div class="hint-text">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <span>Format requires <code>X->Y</code>. Enter one relation per line or separate by commas.</span>
+      </div>
+    </div>
+
+    <button id="submitBtn" class="btn-submit" onclick="submit()">
+      <span>Synthesize Architectures</span>
+      <div class="loader"></div>
+    </button>
+  </div>
+
+  <div class="error-block" id="errorBanner">
+    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+    <div id="errorText"></div>
+  </div>
+
+  <div id="results">
+  </div>
+
+</main>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('apiUrl').value = window.location.origin;
+  });
+
+  async function submit() {
+    const btn = document.getElementById('submitBtn');
+    const errBlock = document.getElementById('errorBanner');
+    const errText = document.getElementById('errorText');
+    const resultsArea = document.getElementById('results');
+    
+    const apiBase = document.getElementById('apiUrl').value.trim();
+    const rawInput = document.getElementById('input').value.trim();
+
+    errBlock.classList.remove('visible');
+    resultsArea.classList.remove('visible');
+    resultsArea.innerHTML = '';
+
+    if (!apiBase) { showErr(errBlock, errText, 'Missing API Endpoint. Please provide the base URL.'); return; }
+    if (!rawInput) { showErr(errBlock, errText, 'No payload provided. Please enter at least one node mapping.'); return; }
+
+    const data = rawInput.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    try {
+      const url = apiBase.replace(/\/+$/, '') + '/bfhl';
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data })
+      });
+
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(`HTTP ${res.status} - ${txt}`);
+      }
+
+      const json = await res.json();
+      renderDashboard(json, resultsArea);
+      resultsArea.classList.add('visible');
+    } catch (e) {
+      showErr(errBlock, errText, e.message.includes('Failed to fetch') 
+        ? 'Connection refused. Ensure the backend server is running and CORS is enabled.' 
+        : e.message);
+    } finally {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
+  }
+
+  function showErr(block, textEl, msg) {
+    textEl.textContent = msg;
+    block.classList.add('visible');
+  }
+
+  function renderDashboard(d, container) {
+    const s = d.summary;
+    
+    let html = `
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <span class="metric-label">Developer ID</span>
+          <span class="metric-value highlight">${esc(d.user_id)}</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Contact Email</span>
+          <span class="metric-value">${esc(d.email_id)}</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Roll Config</span>
+          <span class="metric-value">${esc(d.college_roll_number)}</span>
+        </div>
+      </div>
+    `;
+
+    html += `
+      <div class="metrics-grid" style="margin-top:-16px;">
+        <div class="metric-card">
+          <span class="metric-label">Total Valid Trees</span>
+          <span class="metric-value">${s.total_trees}</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Detected Cycles</span>
+          <span class="metric-value" style="color:var(--danger)">${s.total_cycles}</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Deepest Root</span>
+          <span class="metric-value">${esc(s.largest_tree_root) || '—'}</span>
+        </div>
+      </div>
+    `;
+
+    html += makeSectionHeader('Processed Hierarchies', d.hierarchies.length);
+    html += `<div class="tree-list">`;
+    d.hierarchies.forEach(h => {
+      const isCyc = !!h.has_cycle;
+      html += `
+        <div class="tree-item ${isCyc ? 'cyc-alert' : ''}">
+          <div class="tree-top">
+            <div class="root-grp">
+              <div class="r-node">${esc(h.root)}</div>
+              <div class="r-info">
+                <span class="r-name">${isCyc ? 'Cyclic Group' : 'Tree Structure'} Node</span>
+                <span class="r-desc">Root Origin: ${esc(h.root)}</span>
+              </div>
+            </div>
+            <div class="badge-row">
+              ${!isCyc ? `<span class="pill pill-depth">Depth: ${h.depth}</span>` : ''}
+              ${isCyc ? `<span class="pill pill-cyc">Critical Cycle</span>` : ''}
+            </div>
+          </div>
+          <div class="tree-canvas">
+            ${isCyc 
+              ? `<div class="v-cycle-msg"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg> Cyclical loop detected. Hierarchy parsing aborted.</div>` 
+              : buildHtmlTree(h.tree, h.root)}
+          </div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+
+    html += makeSectionHeader('Invalid Payloads', d.invalid_entries.length);
+    html += `<div class="tags-wrap">`;
+    if(d.invalid_entries.length === 0) html += `<span class="t-empty">Zero format violations detected.</span>`;
+    d.invalid_entries.forEach(e => html += `<span class="t-tag err">${esc(e) || '(Empty)'}</span>`);
+    html += `</div>`;
+
+    html += makeSectionHeader('Redundant Edges', d.duplicate_edges.length);
+    html += `<div class="tags-wrap">`;
+    if(d.duplicate_edges.length === 0) html += `<span class="t-empty">No redundant mappings found.</span>`;
+    d.duplicate_edges.forEach(e => html += `<span class="t-tag warn">${esc(e)}</span>`);
+    html += `</div>`;
+
+    html += makeSectionHeader('Raw Output', '');
+    html += `
+      <button class="json-ctrl" onclick="document.getElementById('jsonDump').classList.toggle('open')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+        Toggle Raw Payload
+      </button>
+      <div id="jsonDump" class="json-box">${esc(JSON.stringify(d, null, 2))}</div>
+    `;
+
+    container.innerHTML = html;
+  }
+
+  function makeSectionHeader(title, count) {
+    return `
+      <div class="section-hd">
+        <h3>${title}</h3>
+        ${count !== '' ? `<span class="section-count">${count}</span>` : ''}
+        <div class="section-line"></div>
+      </div>
+    `;
+  }
+
+  function buildHtmlTree(treeObj, root) {
+    if(!treeObj) return '';
+    
+    function walk(node, chNode) {
+      const keys = Object.keys(chNode);
+      const isLeaf = keys.length === 0;
+      let out = `<div class="v-line"><div class="v-box ${isLeaf ? 'leaf' : ''}">${esc(node)}</div>`;
+      if (!isLeaf) {
+        keys.forEach(k => { out += walk(k, chNode[k]); });
+      }
+      out += `</div>`;
+      return out;
+    }
+
+    const rChildren = treeObj[root] || {};
+    const rKeys = Object.keys(rChildren);
+    
+    let wrap = `<div class="v-box">${esc(root)}</div>`;
+    rKeys.forEach(k => { wrap += walk(k, rChildren[k]); });
+    return wrap;
+  }
+
+  function esc(s) {
+    if (s == null) return '';
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+</script>
+</body>
+</html>
