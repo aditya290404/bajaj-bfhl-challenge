@@ -2,6 +2,11 @@
 
 This repository contains the official full-stack submission for the **Bajaj Finserv Health Limited (BFHL)** engineering challenge. The application consists of a high-performance Express.js backend and a fully integrated, premium Vanilla JavaScript frontend dashboard.
 
+**Submitted By:**
+- **Name:** Aditya Prasad
+- **Registration Number:** RA2311003011138
+- **Email:** ap3783@srmist.edu.in
+
 ## Project Structure
 ```text
 bajaj-bfhl-challenge/
